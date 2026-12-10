@@ -58,8 +58,26 @@ Copy-Item $drv (Join-Path $stage 'driver') -Recurse -Force
 $zip = Join-Path $dist ('LJ2400Tool-v{0}.zip' -f $Version)
 if (Test-Path $zip) { Remove-Item $zip -Force }
 
+# 说明：Compress-Archive 在 Windows PowerShell 下会把条目分隔符写成反斜杠，
+# 生成的 zip 不符合 ZIP 规范（macOS / Linux 解压会变成平铺文件），
+# 因此这里手工写入以正斜杠分隔的条目。
 Write-Host '正在压缩 ...'
-Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$stream = [System.IO.File]::Open($zip, [System.IO.FileMode]::Create)
+try {
+    $archive = New-Object System.IO.Compression.ZipArchive($stream, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in (Get-ChildItem $stage -Recurse -File)) {
+            $relative  = $file.FullName.Substring($stage.Length).TrimStart('\', '/')
+            $entryName = 'LJ2400Tool/' + ($relative -replace '\\', '/')
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, $file.FullName, $entryName,
+                [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally { $archive.Dispose() }
+} finally { $stream.Dispose() }
 
 $sizeMB = [math]::Round((Get-Item $zip).Length / 1MB, 2)
 $files  = (Get-ChildItem $stage -Recurse -File | Measure-Object).Count
