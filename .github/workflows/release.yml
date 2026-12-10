@@ -38,6 +38,16 @@ jobs:
         shell: powershell
         run: .\build.ps1 -Version ${{ steps.ver.outputs.version }}
 
+      - name: 清理同名旧 Release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "v${{ steps.ver.outputs.version }}" --yes 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host '已删除同名旧 Release' }
+          else { Write-Host '没有同名 Release，跳过' }
+          exit 0
+
       - name: 创建 Release
         uses: softprops/action-gh-release@v2
         with:

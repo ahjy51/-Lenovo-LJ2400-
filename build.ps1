@@ -55,7 +55,7 @@ Write-Host '复制驱动文件 ...'
 Copy-Item $drv (Join-Path $stage 'driver') -Recurse -Force
 
 # ---- 打包 -----------------------------------------------------------
-$zip = Join-Path $dist ('LJ2400打印机工具-v{0}.zip' -f $Version)
+$zip = Join-Path $dist ('LJ2400Tool-v{0}.zip' -f $Version)
 if (Test-Path $zip) { Remove-Item $zip -Force }
 
 Write-Host '正在压缩 ...'

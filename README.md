@@ -51,7 +51,7 @@
 
 ### 图形界面
 
-1. 从 [Releases](https://github.com/ahjy51/-Lenovo-LJ2400-/releases) 下载 `LJ2400打印机工具-v1.2.zip`
+1. 从 [Releases](https://github.com/ahjy51/-Lenovo-LJ2400-/releases) 下载 `LJ2400Tool-v1.2.zip`
 2. 解压到任意目录（**必须解压整个文件夹**，不能只取单个文件）
 3. 用 USB 数据线连接打印机，打开打印机电源
 4. 双击 `安装打印机.cmd`
@@ -161,7 +161,7 @@ pnputil /delete-driver oemXX.inf /uninstall /force
 ## 构建
 
 ```powershell
-# 生成 dist\LJ2400打印机工具-v1.2.zip
+# 生成 dist\LJ2400Tool-v1.2.zip
 .\build.ps1 -Version 1.2
 ```
 
