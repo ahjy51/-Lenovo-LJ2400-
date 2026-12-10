@@ -40,12 +40,16 @@ jobs:
 
       - name: 清理同名旧 Release
         shell: powershell
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete "v${{ steps.ver.outputs.version }}" --yes 2>$null
-          if ($LASTEXITCODE -eq 0) { Write-Host '已删除同名旧 Release' }
-          else { Write-Host '没有同名 Release，跳过' }
+          # Actions 默认 $ErrorActionPreference = 'Stop'，
+          # gh 在目标不存在时会向 stderr 写日志，PowerShell 5.1 会把它当成
+          # 终止性错误，导致清理步骤失败。这里显式降级为 Continue。
+          $ErrorActionPreference = 'Continue'
+          gh release delete "v${{ steps.ver.outputs.version }}" --yes 2>&1 | Out-Null
+          Write-Host "清理完成（退出码 $LASTEXITCODE，1 表示本来就没有旧版本）"
           exit 0
 
       - name: 创建 Release
