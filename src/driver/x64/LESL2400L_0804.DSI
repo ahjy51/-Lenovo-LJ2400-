@@ -1,0 +1,43 @@
+[DriverInfo]
+DSM_Signature=BRDSM080
+SeriesSettingFile=LENLJ10A.DSI
+NickName=LJ2400L
+ReadbackName=Lenovo LJ2400L
+PrintRateA4=24
+PrintRateLetter=24
+DriverType=1111
+DeviceOptions=0x0140
+DriverOptions=0x0003
+OtherPrintOptions=0x01ce
+DuplexFunction=0x0004
+BSCUrl=http://www.lenovo.com.cn
+ShowButton=0x000d
+DeviceMemorySize=8
+CopyRightString1M=版权所有 ? (2004 - 2011)联想(北京)有限公司
+CopyRightString1B=版权所有(C)(2004 - 2011)联想(北京)有限公司
+[FileList]
+Readback=LEOL2400L.INI
+Init=LEDL2400L.DAT
+ExInit=LEEL2400L.DAT
+[Default]
+PaperSize=NorthAmericaLetter
+PaperSize_Metric=ISOA4
+MediaType=Plain
+InputSlot=AutoSelect
+InputSlot_Other=SameTray
+Resolution=600DPI
+MediaType_Hagaki=Thick
+MediaType_Envelope=EnvelopePlain
+PrintSettings=Graphics
+DitherType=Graphics
+[Capability]
+InputSlot=AutoSelect,Tray1,Manual
+InputSlot_Other=SameTray,Tray1,Manual
+PaperSize=ISOA4,NorthAmericaLetter,NorthAmericaLegal,NorthAmericaExecutive,ISOA5,ISOA5LongEdge,ISOA6,ISOB5Envelope,16K_195x270mm,16K_184x260mm,16K_197x273mm,JISB5,ISOB6,NorthAmericaNumber10Envelope,ISODLEnvelope,ISOC5Envelope,NorthAmericaMonarchEnvelope,3x5,OtherMetricFolio,DLLongEdge,ISOA3,JISB4,NorthAmericaTabloid,CustomMediaSize
+MediaType=Plain,Thin,Thick,Thicker,Bond,EnvelopePlain,EnvelopeThick,EnvelopeThin,RecyclePaper,Label
+Resolution=300DPI,600DPI,1200DPI
+PrintSettings=Graphics,Text,Manual
+DitherType=Graphics,Text
+PrintProfilePreset=GENERAL_MONOICON,PAPERSAVE_NONE,TONERSAVE,TWOSIDED_MANUAL,BOOKLET_MANUAL
+PrintProfilePreset_Metric=GENERAL_MONOICON,PAPERSAVE_NONE,TONERSAVE,TWOSIDED_MANUAL,BOOKLET_MANUAL
+PrintProfileIcon=TEXTDOC_ICON,MONODOC_ICON,PALE_ICON,DUPLEX_ICON,PAPERSAVE_ICON,BOOKLET_ICON,ENVELOPE_ICON,LABEL_ICON,OTHER_ICON

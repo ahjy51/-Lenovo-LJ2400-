@@ -13,6 +13,9 @@
 .PARAMETER Install
     静默安装（需要管理员权限），安装完成后输出结果，适用于批量部署。
 
+.PARAMETER Uninstall
+    卸载打印队列与驱动库中的驱动包（需要管理员权限）。
+
 .EXAMPLE
     .\PrinterTool.ps1
     以图形界面启动。
@@ -25,19 +28,23 @@
     .\PrinterTool.ps1 -Install
     静默安装驱动并创建打印队列。
 
+.EXAMPLE
+    .\PrinterTool.ps1 -Uninstall
+    卸载打印队列与驱动包。
+
 .NOTES
     项目主页 : https://github.com/ahjy51/-Lenovo-LJ2400-
     许可证   : MIT（driver 目录内的厂商驱动文件版权归联想所有）
-    版本     : 1.3
+    版本     : 1.4
 #>
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Check, [switch]$Install)
+param([switch]$Check, [switch]$Install, [switch]$Uninstall)
 
 $ErrorActionPreference = 'Stop'
 
 # ---------------------------------------------------------------- 配置
-$ToolVersion   = '1.3'
+$ToolVersion   = '1.4'
 $ModelName     = 'Lenovo LJ2400'
 $UsbVidPid     = 'VID_17EF&PID_540F'
 $UsbPrintModel = 'LenovoLJ2400'
@@ -325,6 +332,80 @@ function Invoke-Install {
     return $info
 }
 
+# 在驱动库中查找本机型对应的 oemXX.inf 发布名称
+function Get-PrinterOemInf {
+    $txt = ((& pnputil.exe /enum-drivers 2>&1) | Out-String)
+    $blocks = [regex]::Split($txt, '(?:\r?\n\s*){2,}')
+    foreach ($b in $blocks) {
+        if ($b -match 'lenlj' -and $b -match '(oem\d+\.inf)') { return $Matches[1] }
+    }
+    return $null
+}
+
+function Invoke-Uninstall {
+    $done = @()
+
+    # 1) 删除打印队列
+    if (Get-Printer -Name $ModelName -ErrorAction SilentlyContinue) {
+        Write-Log ('删除打印队列: ' + $ModelName)
+        Remove-Printer -Name $ModelName -ErrorAction Stop
+        $done += '打印队列'
+        Start-Sleep -Milliseconds 800
+    } else {
+        Write-Log '打印队列不存在，跳过'
+    }
+
+    # 2) 删除驱动库中的驱动包
+    $hadDriver = [bool](Get-PrinterDriver -Name $ModelName -ErrorAction SilentlyContinue)
+    $oem = Get-PrinterOemInf
+    if ($oem) {
+        Write-Log ('删除驱动包: ' + $oem)
+        $out = & pnputil.exe /delete-driver $oem /uninstall /force 2>&1
+        foreach ($l in $out) {
+            $t = [string]$l
+            if ($t.Trim().Length -gt 0) { Write-Log ('  ' + $t.Trim()) }
+        }
+    } elseif ($hadDriver) {
+        Write-Log '驱动库中没有对应 INF，仅清理驱动注册项'
+    } else {
+        Write-Log '驱动未安装，跳过'
+    }
+
+    # 3) 重启打印后台服务。
+    #    pnputil 删掉驱动包后，spooler 仍会缓存旧的驱动注册项，
+    #    不刷新的话状态里会误报"已安装"，也会让后续卸载判断出错。
+    if ($oem -or $hadDriver) {
+        Write-Log '刷新打印后台服务 ...'
+        Restart-Service -Name Spooler -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 3
+    }
+
+    # 4) 仍有残留注册项时，用打印管理接口再删一次
+    if (Get-PrinterDriver -Name $ModelName -ErrorAction SilentlyContinue) {
+        Write-Log '清理残留的驱动注册项 ...'
+        try {
+            Remove-PrinterDriver -Name $ModelName -ErrorAction Stop
+            Write-Log '  已移除'
+        } catch {
+            Write-Log ('  未能移除: ' + $_.Exception.Message)
+        }
+        Start-Sleep -Milliseconds 800
+    }
+
+    # 5) 结果校验
+    $info = Get-StatusInfo
+    if ($info.QueueOk)  { throw '打印队列仍然存在，卸载未完成。' }
+    if ($info.DriverOk) { throw '驱动仍然残留，卸载未完成（可重启后重试）。' }
+
+    if ($hadDriver -or $oem) {
+        $done += '驱动'
+        Write-Log '卸载完成。'
+    } else {
+        Write-Log '没有需要卸载的内容。'
+    }
+    return $done
+}
+
 function Invoke-TestPage {
     $w = Get-CimInstance -ClassName Win32_Printer -ErrorAction Stop |
          Where-Object { $_.Name -eq $ModelName } | Select-Object -First 1
@@ -415,7 +496,7 @@ function Show-Gui {
 
     $form = New-Object System.Windows.Forms.Form
     $form.Text            = 'Lenovo LJ2400 打印机工具  v' + $ToolVersion
-    $form.ClientSize      = New-Object System.Drawing.Size(600, 530)
+    $form.ClientSize      = New-Object System.Drawing.Size(600, 568)
     $form.StartPosition   = 'CenterScreen'
     $form.FormBorderStyle = 'FixedSingle'
     $form.MaximizeBox     = $false
@@ -483,36 +564,43 @@ function Show-Gui {
     $script:BtnRefresh = New-Object System.Windows.Forms.Button
     $script:BtnRefresh.Text     = '刷新状态'
     $script:BtnRefresh.Location = New-Object System.Drawing.Point(16, 250)
-    $script:BtnRefresh.Size     = New-Object System.Drawing.Size(104, 34)
+    $script:BtnRefresh.Size     = New-Object System.Drawing.Size(120, 34)
     $form.Controls.Add($script:BtnRefresh)
 
     $script:BtnInstall = New-Object System.Windows.Forms.Button
     $script:BtnInstall.Text     = '一键安装驱动'
-    $script:BtnInstall.Location = New-Object System.Drawing.Point(128, 250)
-    $script:BtnInstall.Size     = New-Object System.Drawing.Size(132, 34)
+    $script:BtnInstall.Location = New-Object System.Drawing.Point(144, 250)
+    $script:BtnInstall.Size     = New-Object System.Drawing.Size(140, 34)
     $form.Controls.Add($script:BtnInstall)
 
     $script:BtnTest = New-Object System.Windows.Forms.Button
     $script:BtnTest.Text     = '打印测试页'
-    $script:BtnTest.Location = New-Object System.Drawing.Point(268, 250)
+    $script:BtnTest.Location = New-Object System.Drawing.Point(292, 250)
     $script:BtnTest.Size     = New-Object System.Drawing.Size(120, 34)
     $form.Controls.Add($script:BtnTest)
 
     $script:BtnOpen = New-Object System.Windows.Forms.Button
     $script:BtnOpen.Text     = '系统打印机设置'
-    $script:BtnOpen.Location = New-Object System.Drawing.Point(396, 250)
-    $script:BtnOpen.Size     = New-Object System.Drawing.Size(120, 34)
+    $script:BtnOpen.Location = New-Object System.Drawing.Point(420, 250)
+    $script:BtnOpen.Size     = New-Object System.Drawing.Size(164, 34)
     $form.Controls.Add($script:BtnOpen)
+
+    $script:BtnUninstall = New-Object System.Windows.Forms.Button
+    $script:BtnUninstall.Text     = '卸载驱动'
+    $script:BtnUninstall.Location = New-Object System.Drawing.Point(16, 290)
+    $script:BtnUninstall.Size     = New-Object System.Drawing.Size(140, 34)
+    $script:BtnUninstall.ForeColor = [System.Drawing.Color]::FromArgb(150, 40, 40)
+    $form.Controls.Add($script:BtnUninstall)
 
     $script:BtnExit = New-Object System.Windows.Forms.Button
     $script:BtnExit.Text     = '退出'
-    $script:BtnExit.Location = New-Object System.Drawing.Point(524, 250)
-    $script:BtnExit.Size     = New-Object System.Drawing.Size(60, 34)
+    $script:BtnExit.Location = New-Object System.Drawing.Point(504, 290)
+    $script:BtnExit.Size     = New-Object System.Drawing.Size(80, 34)
     $form.Controls.Add($script:BtnExit)
 
     $script:ChkDefault = New-Object System.Windows.Forms.CheckBox
     $script:ChkDefault.Text     = '安装完成后将 Lenovo LJ2400 设为默认打印机'
-    $script:ChkDefault.Location = New-Object System.Drawing.Point(16, 292)
+    $script:ChkDefault.Location = New-Object System.Drawing.Point(16, 332)
     $script:ChkDefault.Size     = New-Object System.Drawing.Size(400, 22)
     $script:ChkDefault.Checked  = $true
     $form.Controls.Add($script:ChkDefault)
@@ -520,7 +608,7 @@ function Show-Gui {
     $lblLog = New-Object System.Windows.Forms.Label
     $lblLog.Text     = '运行日志'
     $lblLog.Font     = $fB
-    $lblLog.Location = New-Object System.Drawing.Point(18, 320)
+    $lblLog.Location = New-Object System.Drawing.Point(18, 360)
     $lblLog.Size     = New-Object System.Drawing.Size(200, 20)
     $form.Controls.Add($lblLog)
 
@@ -529,7 +617,7 @@ function Show-Gui {
     $script:LogBox.ReadOnly    = $true
     $script:LogBox.ScrollBars  = 'Vertical'
     $script:LogBox.WordWrap    = $true
-    $script:LogBox.Location    = New-Object System.Drawing.Point(16, 340)
+    $script:LogBox.Location    = New-Object System.Drawing.Point(16, 380)
     $script:LogBox.Size        = New-Object System.Drawing.Size(568, 160)
     $script:LogBox.BackColor   = [System.Drawing.Color]::FromArgb(250, 250, 250)
     $script:LogBox.BorderStyle = 'FixedSingle'
@@ -576,6 +664,32 @@ function Show-Gui {
         }
     })
 
+    $script:BtnUninstall.Add_Click({
+        if ($script:Busy) { return }
+        $ans = [System.Windows.Forms.MessageBox]::Show(
+            "将删除 Lenovo LJ2400 的打印队列，并从驱动库中移除其驱动包。`r`n`r`n" +
+            "打印机设备本身不会被移除；之后重新安装即可恢复。`r`n`r`n确定要卸载吗？",
+            '确认卸载驱动',
+            [System.Windows.Forms.MessageBoxButtons]::YesNo,
+            [System.Windows.Forms.MessageBoxIcon]::Warning,
+            [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+        if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) { return }
+
+        $script:LogBox.Clear()
+        $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
+        try {
+            $null = Invoke-Uninstall
+            [System.Windows.Forms.MessageBox]::Show('已卸载 Lenovo LJ2400 的打印队列与驱动包。', '卸载完成', 'OK', 'Information') | Out-Null
+        } catch {
+            Write-Log ('错误: ' + $_.Exception.Message)
+            [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, '卸载失败', 'OK', 'Warning') | Out-Null
+        } finally {
+            $form.Cursor = [System.Windows.Forms.Cursors]::Default
+            $script:Busy = $false
+            Refresh-Ui
+        }
+    })
+
     $script:BtnOpen.Add_Click({ Start-Process 'ms-settings:printers' })
     $script:BtnExit.Add_Click({ $form.Close() })
 
@@ -591,7 +705,7 @@ function Show-Gui {
 # ============================================================ 入口
 Initialize-Pnp
 
-if (-not $Check -and -not $Install -and -not (Test-Admin)) {
+if (-not $Check -and -not $Install -and -not $Uninstall -and -not (Test-Admin)) {
     $argLine = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Minimized -File "' + $PSCommandPath + '"'
     try {
         Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $argLine -ErrorAction Stop
@@ -615,6 +729,24 @@ if ($Install) {
         $d = if ($i.DriverOk) { 'OK' } else { 'FAIL' }
         $q = if ($i.QueueOk) { 'OK/' + $i.Port } else { 'FAIL' }
         Write-Output ('RESULT: 驱动=' + $d + ' 队列=' + $q)
+        exit 0
+    } catch {
+        Write-Output ('RESULT: FAIL - ' + $_.Exception.Message)
+        exit 1
+    }
+}
+
+if ($Uninstall) {
+    if (-not (Test-Admin)) {
+        Write-Output 'ERROR: 需要管理员权限才能卸载驱动。'
+        exit 2
+    }
+    try {
+        $done = Invoke-Uninstall
+        $i = Get-StatusInfo
+        Write-Output ('RESULT: 已移除=' + $(if ($done.Count -gt 0) { $done -join ',' } else { '无' }) +
+                      ' 队列=' + $(if ($i.QueueOk) { '仍存在' } else { '已清除' }) +
+                      ' 驱动=' + $(if ($i.DriverOk) { '仍存在' } else { '已清除' }))
         exit 0
     } catch {
         Write-Output ('RESULT: FAIL - ' + $_.Exception.Message)
