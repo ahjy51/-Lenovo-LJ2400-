@@ -3,7 +3,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows)](https://github.com/ahjy51/-Lenovo-LJ2400-)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell)](https://github.com/ahjy51/-Lenovo-LJ2400-)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Release](https://img.shields.io/badge/release-v1.2-brightgreen)](https://github.com/ahjy51/-Lenovo-LJ2400-/releases)
+[![Release](https://img.shields.io/badge/release-latest-brightgreen)](https://github.com/ahjy51/-Lenovo-LJ2400-/releases/latest)
 
 在 Windows 10 / 11 上**离线**安装联想 LJ2400 激光打印机驱动，并检测打印机工作状态的小工具。
 全部逻辑用一个 PowerShell 脚本实现，不依赖任何第三方组件，驱动文件随包分发，安装过程无需联网。
@@ -51,7 +51,7 @@
 
 ### 图形界面
 
-1. 从 [Releases](https://github.com/ahjy51/-Lenovo-LJ2400-/releases) 下载 `LJ2400Tool-v1.2.zip`
+1. 从 [Releases](https://github.com/ahjy51/-Lenovo-LJ2400-/releases) 下载 Release 中的 `LJ2400Tool-v*.zip`
 2. 解压到任意目录（**必须解压整个文件夹**，不能只取单个文件）
 3. 用 USB 数据线连接打印机，打开打印机电源
 4. 双击 `安装打印机.cmd`
@@ -161,8 +161,8 @@ pnputil /delete-driver oemXX.inf /uninstall /force
 ## 构建
 
 ```powershell
-# 生成 dist\LJ2400Tool-v1.2.zip
-.\build.ps1 -Version 1.2
+# 生成 dist\LJ2400Tool-v<版本>.zip
+.\build.ps1 -Version 1.3
 ```
 
 构建脚本会把 `src/` 与 `driver/` 合并成发布目录并压缩，产物结构与 Release 中的 zip 完全一致。

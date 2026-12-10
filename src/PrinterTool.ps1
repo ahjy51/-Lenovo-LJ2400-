@@ -28,7 +28,7 @@
 .NOTES
     项目主页 : https://github.com/ahjy51/-Lenovo-LJ2400-
     许可证   : MIT（driver 目录内的厂商驱动文件版权归联想所有）
-    版本     : 1.2
+    版本     : 1.3
 #>
 #requires -Version 5.1
 [CmdletBinding()]
@@ -37,7 +37,7 @@ param([switch]$Check, [switch]$Install)
 $ErrorActionPreference = 'Stop'
 
 # ---------------------------------------------------------------- 配置
-$ToolVersion   = '1.2'
+$ToolVersion   = '1.3'
 $ModelName     = 'Lenovo LJ2400'
 $UsbVidPid     = 'VID_17EF&PID_540F'
 $UsbPrintModel = 'LenovoLJ2400'
@@ -389,8 +389,10 @@ function Refresh-Ui {
         if ($i.IsDefault) { Set-Row $script:LblDefault '● 是' 'Good' }
         else              { Set-Row $script:LblDefault '○ 否' 'Dim' }
 
-        if ($null -ne $script:BtnInstall) { $script:BtnInstall.Enabled = $i.UsbPresent }
-        if ($null -ne $script:BtnTest)    { $script:BtnTest.Enabled    = $i.QueueOk }
+        # 按钮始终可点：设备未连接时点击会给出明确原因，
+        # 而不是把用户锁在一个无法点击的灰色按钮上。
+        if ($null -ne $script:BtnInstall) { $script:BtnInstall.Enabled = $true }
+        if ($null -ne $script:BtnTest)    { $script:BtnTest.Enabled    = $true }
 
         Write-Log ('状态已更新 · 用时 ' + $sw.ElapsedMilliseconds + ' ms')
     } catch {
