@@ -1,0 +1,43 @@
+[DriverInfo]
+DSM_Signature=BRDSM080
+SeriesSettingFile=LENLJ10A.DSI
+NickName=LJ2600D
+ReadbackName=Lenovo LJ2600D
+PrintRateA4=26
+PrintRateLetter=27
+DriverType=1111
+DeviceOptions=0x0160
+DriverOptions=0x0003
+OtherPrintOptions=0x01ce
+DuplexFunction=0x0034
+BSCUrl=http://www.lenovo.com
+ShowButton=0x000d
+DeviceMemorySize=8
+CopyRightString1M=Copyright © (2004 - 2011) Lenovo (Beijing) Limited
+CopyRightString1B=Copyright (C) (2004 - 2011) Lenovo (Beijing) Limited
+[FileList]
+Readback=LEOL2600D.INI
+Init=LEDL2600D.DAT
+ExInit=LEEL2600D.DAT
+[Default]
+PaperSize=NorthAmericaLetter
+PaperSize_Metric=ISOA4
+MediaType=Plain
+InputSlot=AutoSelect
+InputSlot_Other=SameTray
+Resolution=600DPI
+MediaType_Hagaki=Thick
+MediaType_Envelope=EnvelopePlain
+PrintSettings=Graphics
+DitherType=Graphics
+[Capability]
+InputSlot=AutoSelect,Tray1,Manual
+InputSlot_Other=SameTray,Tray1,Manual
+PaperSize=ISOA4,NorthAmericaLetter,NorthAmericaLegal,NorthAmericaExecutive,ISOA5,ISOA5LongEdge,ISOA6,ISOB5Envelope,16K_195x270mm,16K_184x260mm,16K_197x273mm,JISB5,ISOB6,NorthAmericaNumber10Envelope,ISODLEnvelope,ISOC5Envelope,NorthAmericaMonarchEnvelope,3x5,OtherMetricFolio,DLLongEdge,ISOA3,JISB4,NorthAmericaTabloid,CustomMediaSize
+MediaType=Plain,Thin,Thick,Thicker,Bond,EnvelopePlain,EnvelopeThick,EnvelopeThin,RecyclePaper,Label
+Resolution=300DPI,600DPI,1200DPI
+PrintSettings=Graphics,Text,Manual
+DitherType=Graphics,Text
+PrintProfilePreset=GENERAL_MONOICON,PAPERSAVE_UNIT,TONERSAVE,TWOSIDED_UNIT,BOOKLET_UNIT
+PrintProfilePreset_Metric=GENERAL_MONOICON,PAPERSAVE_UNIT,TONERSAVE,TWOSIDED_UNIT,BOOKLET_UNIT
+PrintProfileIcon=TEXTDOC_ICON,MONODOC_ICON,PALE_ICON,DUPLEX_ICON,PAPERSAVE_ICON,BOOKLET_ICON,ENVELOPE_ICON,LABEL_ICON,OTHER_ICON
